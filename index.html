@@ -388,7 +388,7 @@ body.intro .hero-content{animation:titleIn .9s .35s cubic-bezier(.2,.7,.2,1) bot
 .print-report{display:none}
 @media print{body:has(.print-report) dialog.report-dialog[open]{display:none!important}.print-report{display:block}body:has(.print-report){overflow:visible!important;height:auto!important}.report-body{color:#121a2b}}
 </style></head><body>
-<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" class="export-btn" data-act="shareTrip"><i data-icon="share"></i>Share</button><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
+<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" id="pin-btn" class="export-btn" data-act="pinAction"><i data-icon="lock"></i>Edit PIN</button><button type="button" class="export-btn" data-act="shareTrip"><i data-icon="share"></i>Share</button><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
 <main id="main"></main><footer><span class="footbrand"><i data-icon="map"></i>Roamlog</span><button class="credits-link" data-act="credits">Photo &amp; map credits</button><span id="save-status">Saved on this device</span></footer>
 <dialog id="modal" aria-labelledby="modal-title"><div id="dialog-content"></div></dialog><div id="toast" role="status"></div>
 <script>'use strict';
@@ -943,6 +943,10 @@ function vehiclesPage(t) {
   return summary+'<div class="plan-grid"><div>'+list+'</div>'+mapCard(t)+'</div>';
 }
 let shareMode=null;
+const UNLOCK_KEY='roamlog.unlocked.v1';
+let unlockedTrips=new Set();try{unlockedTrips=new Set(JSON.parse(sessionStorage.getItem(UNLOCK_KEY)||'[]'))}catch{}
+function saveUnlocked(){try{sessionStorage.setItem(UNLOCK_KEY,JSON.stringify([...unlockedTrips]))}catch{}}
+function isReadOnly(t){return shareMode==='view' || (!!t.editPinHash && !unlockedTrips.has(t.id))}
 function pinHash(s){if(!s)return '';let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 function stripForShare(t){const c=JSON.parse(JSON.stringify(t));(c.vehicles||[]).forEach(v=>{delete v.routeGeometry});return c}
 async function encodeShare(t){
@@ -1002,13 +1006,18 @@ async function applyShareFromUrl(){
   message(m==='view'?'Opened shared trip (view-only)':'Opened shared trip (editable)');
 }
 function render() {
-  const t=current(),v=activePage;
-  document.body.classList.toggle('readonly',shareMode==='view');
+  const t=current(),v=activePage,ro=isReadOnly(t);
+  document.body.classList.toggle('readonly',ro);
+  const pinBtn=document.getElementById('pin-btn');
+  if(pinBtn){
+    const label=ro&&t.editPinHash?'Unlock':t.editPinHash?'Lock PIN':'Edit PIN';
+    pinBtn.innerHTML=icon('lock')+label;
+  }
   if(!day||day<t.start||day>t.end) day=t.start;
   document.querySelector('nav').innerHTML=Object.entries(chapters).map(([key,[name,img]])=>
     '<button type="button" data-page="'+key+'" class="'+(v===key?'active':'')+'" '+(v===key?'aria-current="page"':'')+'>'+icon(img)+name+'</button>').join('');
   document.querySelector('#quick-export').hidden=v==='expenses';
-  const roBar=shareMode==='view'?'<div class="readonly-bar"><span><strong>View-only link</strong> · You can browse all details</span><div class="readonly-actions">'+(t.editPinHash?button('unlockPin','Unlock with PIN','lock','btnline'):'')+button('saveCopy','Save editable copy','plus','btn')+'</div></div>':'';
+  const roBar=ro?'<div class="readonly-bar"><span><strong>'+(t.editPinHash&&shareMode!=='view'?'Locked with Edit PIN':'View-only link')+'</strong> · You can browse all details</span><div class="readonly-actions">'+(t.editPinHash?button('unlockPin','Unlock with PIN','lock','btn'):'')+button('saveCopy','Save editable copy','plus','btnline')+'</div></div>':'';
   let body;
   if(v==='itinerary'){
     body=roBar+photoCover(t)+'<div class="plan-grid">'+itinerary(t)+mapCard(t)+'</div>';
@@ -1133,6 +1142,18 @@ case 'addPerson':case 'editPerson':case 'addDeposit':case 'editDeposit':case 'ad
   openFinanceForm(a,id,b.dataset.person);break;
 case 'close':modal.close();break;
 case 'trips':showTrips();break;
+case 'pinAction':{
+  const t=current();
+  if(isReadOnly(t) && t.editPinHash){
+    show('Unlock editing','<p class="note">Enter the trip Edit PIN to unlock changes on this device.</p><label>Edit PIN<input type="password" id="unlock-pin-val" autofocus placeholder="Enter PIN"></label><p class="err" id="pin-err" role="alert"></p><div class="form-actions">'+button('close','Cancel','','btnline')+button('unlockSubmit','Unlock','lock','btn')+'</div>');
+  }else{
+    show('Edit PIN','<p class="note">Protect this trip with an Edit PIN. Anyone can still view all details, and only people with the PIN can edit.</p><label>Edit PIN (leave blank to remove)<input type="text" id="share-pin-input" maxlength="16" placeholder="'+(t.editPinHash?'Enter new PIN or leave blank to clear':'e.g. 1234')+'"></label><div class="form-actions">'+(t.editPinHash&&unlockedTrips.has(t.id)?button('lockNow','Lock now','lock','btnline'):'')+button('close','Cancel','','btnline')+button('savePin','Save PIN','check','btn')+'</div>');
+  }
+  break;
+}
+case 'lockNow':{
+  unlockedTrips.delete(current().id);saveUnlocked();modal.close();render();message('Trip locked');break;
+}
 case 'shareTrip':openShareModal();break;
 case 'copyShare':{
   const inp=document.getElementById(id==='view'?'share-view-url':'share-edit-url');
@@ -1141,8 +1162,10 @@ case 'copyShare':{
 }
 case 'savePin':{
   const val=(document.getElementById('share-pin-input')?.value||'').trim();
-  change(n=>{const t=n.trips.find(x=>x.id===current().id);if(t)t.editPinHash=val?pinHash(val):''});
-  openShareModal();message(val?'Edit PIN saved':'Edit PIN cleared');break;
+  const tid=current().id;
+  change(n=>{const t=n.trips.find(x=>x.id===tid);if(t)t.editPinHash=val?pinHash(val):''});
+  if(val){unlockedTrips.delete(tid);saveUnlocked()}
+  modal.close();render();message(val?'Edit PIN saved & locked':'Edit PIN cleared');break;
 }
 case 'unlockPin':{
   show('Unlock editing','<p class="note">Enter the trip Edit PIN to unlock changes on this device.</p><label>Edit PIN<input type="password" id="unlock-pin-val" autofocus placeholder="Enter PIN"></label><p class="err" id="pin-err" role="alert"></p><div class="form-actions">'+button('close','Cancel','','btnline')+button('unlockSubmit','Unlock','lock','btn')+'</div>');
@@ -1150,7 +1173,8 @@ case 'unlockPin':{
 }
 case 'unlockSubmit':{
   const val=(document.getElementById('unlock-pin-val')?.value||'').trim();
-  if(pinHash(val)===current().editPinHash){shareMode='edit';modal.close();render();message('Editing unlocked')}
+  const t=current();
+  if(pinHash(val)===t.editPinHash){unlockedTrips.add(t.id);saveUnlocked();shareMode='edit';modal.close();render();message('Editing unlocked')}
   else{const err=document.getElementById('pin-err');if(err)err.textContent='Incorrect PIN'}
   break;
 }
