@@ -318,6 +318,15 @@ th{font-weight:700;color:var(--ink2);background:rgba(20,33,29,.03)}tr:last-child
 .preset-row{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
 .preset-btn{padding:6px 11px;border-radius:999px;font-size:.78rem;font-weight:650;background:var(--pine-soft);color:var(--pine)}
 .preset-btn:hover{background:#d4e7dd}
+body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.readonly [data-act="editStop"],body.readonly [data-act="addVehicle"],body.readonly [data-act="editVehicle"],body.readonly [data-act="editBudget"],body.readonly [data-act="addExpense"],body.readonly [data-act="editExpense"],body.readonly [data-act="addPerson"],body.readonly [data-act="editPerson"],body.readonly [data-act="addDeposit"],body.readonly [data-act="editDeposit"],body.readonly [data-act="newTrip"]{display:none!important}
+.readonly-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;margin-bottom:16px;border-radius:18px;background:var(--glass-strong);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--shadow);font-size:.88rem}
+.readonly-bar strong{color:var(--pine)}
+.readonly-actions{display:flex;flex-wrap:wrap;gap:8px}
+.share-card{padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.65);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:12px}
+.share-card h3{font-size:1rem;margin-bottom:4px}
+.share-card p{font-size:.84rem;color:var(--ink2);margin-bottom:10px}
+.share-row{display:flex;gap:8px;align-items:center}
+.share-row input{flex:1;min-height:40px;font-size:.82rem}
 
 /* ---------- one orchestrated entrance ---------- */
 @keyframes heroIn{from{opacity:0;transform:scale(1.045);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
@@ -379,7 +388,7 @@ body.intro .hero-content{animation:titleIn .9s .35s cubic-bezier(.2,.7,.2,1) bot
 .print-report{display:none}
 @media print{body:has(.print-report) dialog.report-dialog[open]{display:none!important}.print-report{display:block}body:has(.print-report){overflow:visible!important;height:auto!important}.report-body{color:#121a2b}}
 </style></head><body>
-<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
+<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" class="export-btn" data-act="shareTrip"><i data-icon="share"></i>Share</button><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
 <main id="main"></main><footer><span class="footbrand"><i data-icon="map"></i>Roamlog</span><button class="credits-link" data-act="credits">Photo &amp; map credits</button><span id="save-status">Saved on this device</span></footer>
 <dialog id="modal" aria-labelledby="modal-title"><div id="dialog-content"></div></dialog><div id="toast" role="status"></div>
 <script>'use strict';
@@ -607,7 +616,10 @@ const paths={
  food:'<path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18m10 0V3c-3 2-4 7-4 10h4"/>',bed:'<path d="M3 4v16m0-4h18v4M3 12h6V8H3m6 4V8h8a4 4 0 0 1 4 4v4"/>',
  hill:'<path d="m2 20 8-14 8 14zm12-7 3-5 6 12h-5M7.5 10.5l2.5 2 2.3-2"/>',ticket:'<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/>',
  bag:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M7 11v5m10-5v5"/>',receipt:'<path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM8 9h8m-8 4h8"/>',
- book:'<path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 0v18m3-13h6m-6 4h4"/>',check:'<path d="m3 12 6 6L21 5"/>'
+ book:'<path d="M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 0v18m3-13h6m-6 4h4"/>',check:'<path d="m3 12 6 6L21 5"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
 };
 const chapters={itinerary:['Itinerary','route'],vehicles:['Vehicles','car'],expenses:['Expenses','wallet'],people:['People','people']};
 const carColors=['#245747','#e59a32','#3b7392','#8c80c6','#c0564b','#3d998d'];
@@ -930,19 +942,80 @@ function vehiclesPage(t) {
   }).join(''):'<section class="card"><p class="empty">No vehicles added yet. Add a car by number plate to track its manual route, map-estimated distance, and mileage.</p></section>';
   return summary+'<div class="plan-grid"><div>'+list+'</div>'+mapCard(t)+'</div>';
 }
+let shareMode=null;
+function pinHash(s){if(!s)return '';let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function stripForShare(t){const c=JSON.parse(JSON.stringify(t));(c.vehicles||[]).forEach(v=>{delete v.routeGeometry});return c}
+async function encodeShare(t){
+  const json=JSON.stringify(stripForShare(t));
+  if(typeof CompressionStream!=='undefined'){
+    try{
+      const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();
+      w.write(new TextEncoder().encode(json));w.close();
+      const buf=new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      let bin='';for(let i=0;i<buf.length;i++)bin+=String.fromCharCode(buf[i]);
+      return 'z'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }catch{}
+  }
+  return 'j'+btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function decodeShare(tok){
+  try{
+    const kind=tok[0],b64=tok.slice(1).replace(/-/g,'+').replace(/_/g,'/');
+    const bin=atob(b64);
+    if(kind==='z' && typeof DecompressionStream!=='undefined'){
+      const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();
+      w.write(bytes);w.close();
+      return upgradeTrip(JSON.parse(await new Response(ds.readable).text()));
+    }
+    if(kind==='j') return upgradeTrip(JSON.parse(decodeURIComponent(escape(bin))));
+  }catch{}
+  return null;
+}
+async function shareUrls(t){
+  const code=await encodeShare(t), base=location.origin+location.pathname;
+  return {view:base+'?mode=view&s='+code, edit:base+'?mode=edit&s='+code};
+}
+async function openShareModal(){
+  const t=current();
+  show('Share trip link','<p class="note">Share a link so anyone can view or edit this trip — no login needed.</p><div class="share-card"><h3>Loading links...</h3></div>');
+  const urls=await shareUrls(t);
+  show('Share trip link',
+    '<p class="note">Anyone with the <b>Edit link</b> can view and update dates, people, vehicles, routes, and expenses. Use the <b>View-only link</b> to share safely without edits.</p>'+
+    '<div class="share-card"><h3>Edit link (anyone can view &amp; edit)</h3><p>Share this link with co-organizers so they can edit details.</p><div class="share-row"><input type="text" readonly id="share-edit-url" value="'+esc(urls.edit)+'">'+button('copyShare','Copy','copy','btn','data-id="edit"')+'</div></div>'+
+    '<div class="share-card"><h3>View-only link</h3><p>Recipients can see everything in read-only mode (and optionally unlock with a PIN).</p><div class="share-row"><input type="text" readonly id="share-view-url" value="'+esc(urls.view)+'">'+button('copyShare','Copy','copy','btnline','data-id="view"')+'</div></div>'+
+    '<div class="share-card"><h3>Optional Edit PIN</h3><p>If set, view-only users who know this PIN can unlock editing without a login page.</p><div class="share-row"><input type="text" id="share-pin-input" maxlength="16" placeholder="'+(t.editPinHash?'PIN is set (enter new or leave blank to clear)':'e.g. 1234 (optional)')+'">'+button('savePin','Save PIN','lock','btnline')+'</div></div>'
+  );
+}
+async function applyShareFromUrl(){
+  const q=new URLSearchParams(location.search), tok=q.get('s');
+  if(!tok)return;
+  const trip=await decodeShare(tok);if(!trip)return;
+  const m=q.get('mode')==='view'?'view':'edit';
+  shareMode=m;
+  change(next=>{
+    const idx=next.trips.findIndex(x=>x.id===trip.id);
+    if(idx>=0)next.trips[idx]=trip;else next.trips.push(trip);
+    next.active=trip.id;
+  });
+  (trip.vehicles||[]).forEach(v=>{if(v.routePlaces?.length)resolveAndRouteVehicle(trip.id,v.id)});
+  message(m==='view'?'Opened shared trip (view-only)':'Opened shared trip (editable)');
+}
 function render() {
   const t=current(),v=activePage;
+  document.body.classList.toggle('readonly',shareMode==='view');
   if(!day||day<t.start||day>t.end) day=t.start;
   document.querySelector('nav').innerHTML=Object.entries(chapters).map(([key,[name,img]])=>
     '<button type="button" data-page="'+key+'" class="'+(v===key?'active':'')+'" '+(v===key?'aria-current="page"':'')+'>'+icon(img)+name+'</button>').join('');
   document.querySelector('#quick-export').hidden=v==='expenses';
+  const roBar=shareMode==='view'?'<div class="readonly-bar"><span><strong>View-only link</strong> · You can browse all details</span><div class="readonly-actions">'+(t.editPinHash?button('unlockPin','Unlock with PIN','lock','btnline'):'')+button('saveCopy','Save editable copy','plus','btn')+'</div></div>':'';
   let body;
   if(v==='itinerary'){
-    body=photoCover(t)+'<div class="plan-grid">'+itinerary(t)+mapCard(t)+'</div>';
+    body=roBar+photoCover(t)+'<div class="plan-grid">'+itinerary(t)+mapCard(t)+'</div>';
   }else if(v==='vehicles'){
-    body='<div class="page-title"><p>'+esc(t.name)+'</p><h1>Vehicles &amp; mileage</h1></div>'+vehiclesPage(t);
+    body=roBar+'<div class="page-title"><p>'+esc(t.name)+'</p><h1>Vehicles &amp; mileage</h1></div>'+vehiclesPage(t);
   }else{
-    const top='<div class="page-title"><p>'+esc(t.name)+'</p><h1>'+(v==='people'?'People & contributions':'Expenses')+'</h1></div>';
+    const top=roBar+'<div class="page-title"><p>'+esc(t.name)+'</p><h1>'+(v==='people'?'People & contributions':'Expenses')+'</h1></div>';
     if(v==='expenses'){
       body=top+'<div class="page-actions">'+button('report','Export expenses','download','export-btn')+'</div>'+fundSummary(t)+
         '<div class="dashboard">'+ledger(t)+budget(t)+'</div>';
@@ -1060,6 +1133,33 @@ case 'addPerson':case 'editPerson':case 'addDeposit':case 'editDeposit':case 'ad
   openFinanceForm(a,id,b.dataset.person);break;
 case 'close':modal.close();break;
 case 'trips':showTrips();break;
+case 'shareTrip':openShareModal();break;
+case 'copyShare':{
+  const inp=document.getElementById(id==='view'?'share-view-url':'share-edit-url');
+  if(inp){navigator.clipboard?.writeText(inp.value).then(()=>message(id==='view'?'View-only link copied':'Edit link copied')).catch(()=>{inp.select();message('Select and copy the link')})}
+  break;
+}
+case 'savePin':{
+  const val=(document.getElementById('share-pin-input')?.value||'').trim();
+  change(n=>{const t=n.trips.find(x=>x.id===current().id);if(t)t.editPinHash=val?pinHash(val):''});
+  openShareModal();message(val?'Edit PIN saved':'Edit PIN cleared');break;
+}
+case 'unlockPin':{
+  show('Unlock editing','<p class="note">Enter the trip Edit PIN to unlock changes on this device.</p><label>Edit PIN<input type="password" id="unlock-pin-val" autofocus placeholder="Enter PIN"></label><p class="err" id="pin-err" role="alert"></p><div class="form-actions">'+button('close','Cancel','','btnline')+button('unlockSubmit','Unlock','lock','btn')+'</div>');
+  break;
+}
+case 'unlockSubmit':{
+  const val=(document.getElementById('unlock-pin-val')?.value||'').trim();
+  if(pinHash(val)===current().editPinHash){shareMode='edit';modal.close();render();message('Editing unlocked')}
+  else{const err=document.getElementById('pin-err');if(err)err.textContent='Incorrect PIN'}
+  break;
+}
+case 'saveCopy':{
+  const copy=stripForShare(current());copy.id=uid();copy.name=copy.name+' (Copy)';copy.editPinHash='';
+  shareMode=null;change(n=>{n.trips.push(copy);n.active=copy.id});
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
+  message('Saved editable copy to your device');break;
+}
 case 'mapLayer':{mapLayer=id;const card=document.querySelector('.map-card');if(card){const t=current();card.outerHTML=mapCard(t);requestAnimationFrame(()=>initRealMap(t))}break}
 case 'carFilter':{vehicleFilter=id;const card=document.querySelector('.map-card');if(card){const t=current();card.outerHTML=mapCard(t);requestAnimationFrame(()=>initRealMap(t))}break}
 case 'viewCarPath':{vehicleFilter=id;navigate('itinerary');break}
@@ -1099,5 +1199,5 @@ case 'confirmDelete':{
   modal.close();break;
 }
 default:openForm(a,id)}});
-document.addEventListener('change',ev=>{if(ev.target.name==='categoryChoice'){const custom=ev.target.value==='custom',label=document.getElementById('custom-label'),input=label.querySelector('input');label.hidden=!custom;input.disabled=!custom;input.required=custom;if(custom)input.focus();return}if(ev.target.id==='map-place'){changePlace(ev.target.value);document.querySelector('#map-place')?.focus({preventScroll:true});return}if(ev.target.id==='pickday'&&ev.target.validity.valid&&ev.target.value){day=ev.target.value;render()}});window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('storage',e=>{if(e.key===KEY){state=read()||initial();render()}});window.addEventListener('DOMContentLoaded',()=>{if((activePage==='itinerary'||activePage==='vehicles')&&typeof window.L!=='undefined'){const c=document.querySelector('.map-card');if(c){const t=current();c.outerHTML=mapCard(t);initRealMap(t)}}});document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),2200);render();
+document.addEventListener('change',ev=>{if(ev.target.name==='categoryChoice'){const custom=ev.target.value==='custom',label=document.getElementById('custom-label'),input=label.querySelector('input');label.hidden=!custom;input.disabled=!custom;input.required=custom;if(custom)input.focus();return}if(ev.target.id==='map-place'){changePlace(ev.target.value);document.querySelector('#map-place')?.focus({preventScroll:true});return}if(ev.target.id==='pickday'&&ev.target.validity.valid&&ev.target.value){day=ev.target.value;render()}});window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('storage',e=>{if(e.key===KEY){state=read()||initial();render()}});window.addEventListener('DOMContentLoaded',()=>{if((activePage==='itinerary'||activePage==='vehicles')&&typeof window.L!=='undefined'){const c=document.querySelector('.map-card');if(c){const t=current();c.outerHTML=mapCard(t);initRealMap(t)}}});document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),2200);render();applyShareFromUrl();
 </script></body></html>
