@@ -4,9 +4,9 @@
   --bg:#F8F5EE;--ink:#3B121F;--ink2:#6E3F4D;--ink3:#94717B;
   --pine:#591F30;--pine2:#732B40;--pine-soft:rgba(166,164,118,.24);--sun:#A6A476;--danger:#A63429;
   --line:rgba(89,31,48,.09);--line2:rgba(89,31,48,.18);
-  --glass:linear-gradient(155deg,rgba(255,253,248,.82),rgba(248,245,238,.56));
-  --glass-strong:linear-gradient(155deg,rgba(255,253,248,.94),rgba(248,245,238,.78));
-  --glass-blur:blur(28px) saturate(1.65);
+  --glass:linear-gradient(155deg,rgba(255,253,248,.86),rgba(248,245,238,.66));
+  --glass-strong:linear-gradient(155deg,rgba(255,253,248,.95),rgba(248,245,238,.84));
+  --glass-blur:blur(14px) saturate(1.35);
   --rim:rgba(255,255,255,.95);
   --shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(166,164,118,.2),0 0 0 1px rgba(89,31,48,.08),0 18px 44px -20px rgba(89,31,48,.16),0 2px 6px -2px rgba(89,31,48,.05);
   --display:'Bricolage Grotesque Variable','Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
@@ -62,7 +62,7 @@ nav button.active{background:var(--pine);color:#F8F5EE;box-shadow:inset 0 1px 0 
 .page-actions .export-btn{background:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--line2);color:var(--ink)}
 
 /* ---------- glass cards ---------- */
-.card{position:relative;padding:28px;border-radius:var(--r);background:var(--glass);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--shadow)}
+.card{position:relative;padding:28px;border-radius:var(--r);background:var(--glass);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--shadow);contain:layout style}
 .card::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(155deg,rgba(255,255,255,.78),rgba(255,255,255,0) 42%)}
 .card>*{position:relative}
 .cardtitle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
@@ -79,7 +79,7 @@ main{padding:14px 0 90px;animation:none}
 .hero.generic-cover{background-color:#591F30;background-size:cover;background-position:center}
 .hero::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(59,18,31,.42) 0,transparent 30%,transparent 38%,rgba(59,18,31,.8) 100%)}
 .cover-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.cover-place,.edit-hero,.photo-switcher,.metas span{background:rgba(89,31,48,.48);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);border:1px solid rgba(248,245,238,.28);box-shadow:inset 0 1px 0 rgba(248,245,238,.36),0 10px 24px -10px rgba(0,0,0,.4)}
+.cover-place,.edit-hero,.photo-switcher,.metas span{background:rgba(89,31,48,.52);backdrop-filter:blur(12px) saturate(1.35);-webkit-backdrop-filter:blur(12px) saturate(1.35);border:1px solid rgba(248,245,238,.28);box-shadow:inset 0 1px 0 rgba(248,245,238,.36),0 10px 24px -10px rgba(0,0,0,.4)}
 .cover-place{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;font-size:.86rem;font-weight:600}
 .edit-hero{min-height:38px;padding:0 16px;border-radius:999px;color:#fff;font-size:.88rem}
 .edit-hero:hover{background:rgba(255,255,255,.32)}
@@ -195,8 +195,8 @@ footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- dialog & forms ---------- */
-dialog{border:0;padding:0;margin:auto;width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow:auto;border-radius:30px;color:var(--ink);background:var(--glass-strong);backdrop-filter:blur(38px) saturate(1.65);-webkit-backdrop-filter:blur(38px) saturate(1.65);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--line2),0 40px 90px -24px rgba(89,31,48,.42)}
-dialog::backdrop{background:rgba(89,31,48,.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+dialog{border:0;padding:0;margin:auto;width:min(520px,calc(100% - 28px));max-height:calc(100dvh - 40px);overflow:auto;border-radius:30px;color:var(--ink);background:var(--glass-strong);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 1px 0 #fff,0 0 0 1px var(--line2),0 40px 90px -24px rgba(89,31,48,.42)}
+dialog::backdrop{background:rgba(89,31,48,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 dialog.report-dialog{width:min(860px,calc(100% - 28px))}
 #dialog-content{padding:26px}
 .modal-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
@@ -274,7 +274,7 @@ th{font-weight:700;color:var(--ink2);background:rgba(20,33,29,.03)}tr:last-child
 }
 
 /* ---------- vehicles, mileage & realistic map ---------- */
-.metas .meta-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:.92rem;font-weight:600;color:#F8F5EE;background:rgba(89,31,48,.48);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);border:1px solid rgba(248,245,238,.28);box-shadow:inset 0 1px 0 rgba(248,245,238,.36),0 10px 24px -10px rgba(0,0,0,.4);transition:transform .15s,background .2s}
+.metas .meta-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;font-size:.92rem;font-weight:600;color:#F8F5EE;background:rgba(89,31,48,.52);backdrop-filter:blur(12px) saturate(1.35);-webkit-backdrop-filter:blur(12px) saturate(1.35);border:1px solid rgba(248,245,238,.28);box-shadow:inset 0 1px 0 rgba(248,245,238,.36),0 10px 24px -10px rgba(0,0,0,.4);transition:transform .15s,background .2s}
 .metas .meta-btn:hover{background:rgba(89,31,48,.68);transform:translateY(-1px)}
 @media(max-width:640px){.metas .meta-btn{padding:6px 12px;font-size:.82rem}}
 .real-map-wrap{position:relative;height:360px;background:#d9e8cf;overflow:hidden}
@@ -329,10 +329,10 @@ body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.read
 .share-row input{flex:1;min-height:40px;font-size:.82rem}
 
 /* ---------- one orchestrated entrance ---------- */
-@keyframes heroIn{from{opacity:0;transform:scale(1.045);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
-@keyframes titleIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-body.intro .hero{animation:heroIn 1.1s cubic-bezier(.2,.7,.2,1) both}
-body.intro .hero-content{animation:titleIn .9s .35s cubic-bezier(.2,.7,.2,1) both}
+@keyframes heroIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes titleIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.intro .hero{animation:heroIn .42s cubic-bezier(.2,.7,.2,1) both}
+body.intro .hero-content{animation:titleIn .45s .12s cubic-bezier(.2,.7,.2,1) both}
 
 /* ---------- responsive ---------- */
 @media(max-width:980px){
@@ -340,7 +340,7 @@ body.intro .hero-content{animation:titleIn .9s .35s cubic-bezier(.2,.7,.2,1) bot
   .plan-grid .map-card{position:static}
   .navwrap{position:relative;grid-template-columns:1fr auto;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
   .navwrap::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:var(--glass);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--shadow)}
-  nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;width:min(420px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border-radius:999px;background:var(--glass-strong);backdrop-filter:blur(32px) saturate(1.7);-webkit-backdrop-filter:blur(32px) saturate(1.7);box-shadow:var(--shadow)}
+  nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;width:min(420px,calc(100% - 20px));display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border-radius:999px;background:var(--glass-strong);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--shadow);will-change:transform}
   nav button{justify-content:center;min-height:44px;padding:0 8px;font-size:.82rem}
   main{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
@@ -420,7 +420,7 @@ button:active{transform:scale(.93)}
 .route-shot svg{display:block;width:100%;height:auto;background:linear-gradient(180deg,#EFE9DF,#E6DDD0)}
 @media print{body:has(.print-report) dialog.report-dialog[open]{display:none!important}.print-report{display:block}body:has(.print-report){overflow:visible!important;height:auto!important}.report-body{color:#2B1C10}.route-shot{border-color:#C6AC8F;background:#fff}}
 </style></head><body>
-<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" id="pin-btn" class="export-btn" data-act="pinAction"><i data-icon="lock"></i>Edit PIN</button><button type="button" class="export-btn" data-act="shareTrip"><i data-icon="share"></i>Share</button><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
+<header><div class="navwrap"><a class="brand" href="#itinerary" data-page="itinerary" aria-label="Roamlog itinerary"><span class="logo" data-icon="map"></span>Roamlog</a><nav aria-label="Main navigation"></nav><div class="header-actions"><button type="button" id="pin-btn" class="export-btn" data-act="pinAction"><i data-icon="shield"></i>Admin</button><button type="button" class="export-btn" data-act="shareTrip"><i data-icon="share"></i>Share</button><button type="button" id="quick-export" class="export-btn" data-act="report"><i data-icon="download"></i>Export expenses</button><button class="trips-btn" data-act="trips"><i data-icon="layers"></i>My trips<i data-icon="chevron"></i></button></div></div></header>
 <main id="main"></main><footer><span class="footbrand"><i data-icon="map"></i>Roamlog</span><button class="credits-link" data-act="credits">Photo &amp; map credits</button><span id="save-status">Live cloud sync</span></footer>
 <dialog id="modal" aria-labelledby="modal-title"><div id="dialog-content"></div></dialog><div id="toast" role="status"></div>
 <script>'use strict';
@@ -699,6 +699,7 @@ const paths={
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/>',
  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
  unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>',
+ shield:'<path d="M12 2 4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5z"/>',
  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
 };
 const chapters={itinerary:['Itinerary','route'],vehicles:['Vehicles','car'],expenses:['Expenses','wallet'],people:['People','people']};
@@ -826,12 +827,18 @@ function updateSaveStatus(){
 function applyCloudState(data){
   if(!data || !Array.isArray(data.trips) || !data.trips.length) return;
   data.trips.forEach(upgradeTrip);
+  const prevTrips=JSON.stringify(stripForShare({trips:state.trips}).trips);
+  const nextTrips=JSON.stringify(stripForShare({trips:data.trips}).trips);
   try{localStorage.setItem(KEY,JSON.stringify(data));storageProblem=false}catch{}
   state=data;
   cloudStatus='Synced to cloud';
-  render();
-  const t=current();
-  (t.vehicles||[]).forEach(v=>{if(v.routePlaces?.length && !v.routeGeometry?.length) resolveAndRouteVehicle(t.id,v.id)});
+  if(prevTrips!==nextTrips || data.active!==state.active){
+    render();
+    const t=current();
+    (t.vehicles||[]).forEach(v=>{if(v.routePlaces?.length && !v.routeGeometry?.length) resolveAndRouteVehicle(t.id,v.id)});
+  }else{
+    updateSaveStatus();
+  }
 }
 async function cloudPush(next){
   if(!navigator.onLine){cloudStatus='Saved offline · will sync';updateSaveStatus();return}
@@ -1121,8 +1128,18 @@ async function openShareModal(){
   show('Share trip link',
     '<p class="note">Anyone with the <b>Edit link</b> can view and update dates, people, vehicles, routes, and expenses. Use the <b>View-only link</b> to share safely without edits.</p>'+
     '<div class="share-card"><h3>Edit link (anyone can view &amp; edit)</h3><p>Share this link with co-organizers so they can edit details.</p><div class="share-row"><input type="text" readonly id="share-edit-url" value="'+esc(urls.edit)+'">'+button('copyShare','Copy','copy','btn','data-id="edit"')+'</div></div>'+
-    '<div class="share-card"><h3>View-only link</h3><p>Recipients can see everything in read-only mode (and optionally unlock with a PIN).</p><div class="share-row"><input type="text" readonly id="share-view-url" value="'+esc(urls.view)+'">'+button('copyShare','Copy','copy','btnline','data-id="view"')+'</div></div>'+
-    '<div class="share-card"><h3>Optional Edit PIN</h3><p>If set, view-only users who know this PIN can unlock editing without a login page.</p><div class="share-row"><input type="text" id="share-pin-input" maxlength="16" placeholder="'+(t.editPinHash?'PIN is set (enter new or leave blank to clear)':'e.g. 1234 (optional)')+'">'+button('savePin','Save PIN','lock','btnline')+'</div></div>'
+    '<div class="share-card"><h3>View-only link</h3><p>Recipients can see everything in read-only mode (and unlock in Admin with PIN).</p><div class="share-row"><input type="text" readonly id="share-view-url" value="'+esc(urls.view)+'">'+button('copyShare','Copy','copy','btnline','data-id="view"')+'</div></div>'
+  );
+}
+function openAdminPanel(){
+  const t=current();
+  show('Admin panel',
+    '<p class="note">Manage trip access, Edit PIN, and trip controls. Cloud status: <b>'+esc(cloudStatus)+'</b></p>'+
+    '<div class="share-card"><h3>Editing Access &amp; Edit PIN</h3><p>Editing is currently <b>unlocked</b>. Set a new Edit PIN or lock editing now.</p>'+
+    '<div class="share-row" style="margin-bottom:10px"><input type="password" inputmode="numeric" id="share-pin-input" maxlength="16" placeholder="Enter new Edit PIN">'+button('savePin','Update PIN','check','btn')+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">'+button('lockNow','Lock editing now','lock','btnline')+button('shareTrip','Share links','share','btnline')+'</div></div>'+
+    '<div class="share-card"><h3>Trip Controls</h3><p>Edit trip details or reset all data back to the 14-traveller default.</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">'+button('editTrip','Edit trip','pen','btnline')+button('newTrip','New trip','plus','btnline')+button('resetDefault','Reset trip data','cross','textbtn danger')+'</div></div>'
   );
 }
 async function applyShareFromUrl(){
@@ -1147,8 +1164,8 @@ function render() {
   if(pinBtn){
     const changed=lastPinRo!==null && lastPinRo!==ro;
     lastPinRo=ro;
-    pinBtn.innerHTML=icon(ro?'lock':'unlock')+(ro?'Unlock':'Lock');
-    pinBtn.setAttribute('aria-label',ro?'Unlock editing with PIN':'Lock editing');
+    pinBtn.innerHTML=icon(ro?'lock':'shield')+(ro?'Unlock':'Admin');
+    pinBtn.setAttribute('aria-label',ro?'Admin unlock (PIN required)':'Open Admin panel');
     if(changed) pinBtn.querySelector('.ico')?.classList.add('ico-swap');
   }
   if(!day||day<t.start||day>t.end) day=t.start;
@@ -1293,10 +1310,15 @@ case 'trips':showTrips();break;
 case 'pinAction':{
   const t=current();
   if(isReadOnly(t)){openUnlockModal()}
-  else{
-    show('Edit PIN','<p class="note">Editing is currently unlocked. Lock now or update the Edit PIN.</p><label>Change Edit PIN (optional)<input type="password" inputmode="numeric" id="share-pin-input" maxlength="16" placeholder="Enter new PIN"></label><div class="form-actions">'+button('lockNow','Lock now','lock','btnline')+button('close','Cancel','','btnline')+button('savePin','Update PIN','check','btn')+'</div>');
-  }
+  else{openAdminPanel()}
   break;
+}
+case 'resetDefault':{
+  show('Reset all trip data?','<p>This clears all expenses, contributions, and vehicles and restores the 14 alphabetical travellers.</p><div class="form-actions">'+button('close','Cancel','','btnline')+button('confirmReset','Reset data','cross','btn')+'</div>');
+  break;
+}
+case 'confirmReset':{
+  const fresh=initial();save(fresh);modal.close();render();message('Trip data reset');break;
 }
 case 'lockNow':{
   unlockedTrips.delete(current().id);saveUnlocked();modal.close();render();message('Trip locked');break;
