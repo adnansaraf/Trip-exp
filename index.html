@@ -793,7 +793,8 @@ const stops=[
  ['s7','2026-12-12','12:00','Lunch in Poondi','Poondi · Lunch break','Food'],
  ['s8','2026-12-12','14:00','Drive home','Poondi to Malappuram','Transport']
 ].map(([id,date,time,title,detail,cat])=>({id,date,time,title,detail,cat}));
-function initial(){return {active:'kodai',trips:[upgradeTrip({id:'kodai',name:'Kodaikanal road trip',origin:'Malappuram',dest:'Kodaikanal',start:'2026-12-11',end:'2026-12-12',people:13,budget:0,sample:false,stops,expenses:[]})]}}
+const defaultMembers=['Adil','Adithyan','Adnan','Ajil','Cnan','Fayz','Hashir','Jst Sinan','Minhaj','Nevin','Resin','Salman','Shafaf','Shan'].map((name,i)=>({id:'m'+(i+1),name}));
+function initial(){return {active:'kodai',trips:[upgradeTrip({id:'kodai',name:'Kodaikanal road trip',origin:'Malappuram',dest:'Kodaikanal',start:'2026-12-11',end:'2026-12-12',people:14,budget:0,sample:false,stops,members:defaultMembers,deposits:[],expenses:[],vehicles:[]})]}}
 const KEY='roamlog.personal.v1';let storageProblem=false;
 function read(){
   try {
