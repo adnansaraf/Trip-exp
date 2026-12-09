@@ -318,7 +318,11 @@ th{font-weight:700;color:var(--ink2);background:rgba(20,33,29,.03)}tr:last-child
 .preset-row{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
 .preset-btn{padding:6px 11px;border-radius:999px;font-size:.78rem;font-weight:650;background:var(--pine-soft);color:var(--pine)}
 .preset-btn:hover{background:#d4e7dd}
-body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.readonly [data-act="editStop"],body.readonly [data-act="addVehicle"],body.readonly [data-act="editVehicle"],body.readonly [data-act="editBudget"],body.readonly [data-act="addExpense"],body.readonly [data-act="editExpense"],body.readonly [data-act="addPerson"],body.readonly [data-act="editPerson"],body.readonly [data-act="addDeposit"],body.readonly [data-act="editDeposit"],body.readonly [data-act="newTrip"]{display:none!important}
+body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.readonly [data-act="addStay"],body.readonly [data-act="editStop"],body.readonly [data-act="addVehicle"],body.readonly [data-act="editVehicle"],body.readonly [data-act="editBudget"],body.readonly [data-act="addExpense"],body.readonly [data-act="editExpense"],body.readonly [data-act="addPerson"],body.readonly [data-act="editPerson"],body.readonly [data-act="addDeposit"],body.readonly [data-act="editDeposit"],body.readonly [data-act="newTrip"]{display:none!important}
+.member-deps{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+.member-dep-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(166,164,118,.14);font-size:.84rem}
+.member-dep-item b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.diary-actions{display:flex;flex-wrap:wrap;gap:6px}
 .readonly-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;margin-bottom:16px;border-radius:18px;background:var(--glass-strong);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);box-shadow:var(--shadow);font-size:.88rem}
 .readonly-bar strong{color:var(--pine)}
 .readonly-actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -556,10 +560,14 @@ function fundSummary(t) {
 }
 function peopleCard(t) {
   const a=totals(t);
-  const rows=a.members.map(m=>'<article class="member-row"><div class="member-head"><strong>'+esc(m.name)+'</strong>'+
-    edit('editPerson',m.id,'Edit '+m.name)+'</div><div class="member-metrics">'+
-    metric('Contributed',money(m.contribution))+metric('Paid directly',money(m.paid))+metric('Equal share',money(m.share))+
-    '</div><div class="member-foot"><b>'+balanceText(m.net)+'</b>'+button('addDeposit','Add money','plus','textbtn','data-person="'+esc(m.id)+'"')+'</div></article>').join('');
+  const rows=a.members.map(m=>{
+    const mDeps=t.deposits.filter(d=>d.person===m.id).sort((x,y)=>y.date.localeCompare(x.date));
+    const depHtml=mDeps.length?'<div class="member-deps">'+mDeps.map(d=>'<div class="member-dep-item"><span><b>'+money(d.cents)+'</b> · '+dateShort(d.date)+'</span>'+edit('editDeposit',d.id,'Edit or delete '+money(d.cents))+'</div>').join('')+'</div>':'';
+    return '<article class="member-row"><div class="member-head"><strong>'+esc(m.name)+'</strong>'+
+      edit('editPerson',m.id,'Edit '+m.name)+'</div><div class="member-metrics">'+
+      metric('Contributed',money(m.contribution))+metric('Paid directly',money(m.paid))+metric('Equal share',money(m.share))+
+      '</div>'+depHtml+'<div class="member-foot"><b>'+balanceText(m.net)+'</b>'+button('addDeposit','Add money','plus','textbtn','data-person="'+esc(m.id)+'"')+'</div></article>';
+  }).join('');
   return '<section class="card"><div class="cardtitle">'+title('Trip people','people')+button('addPerson','Add person','plus','textbtn')+
     '</div><p class="note">'+(a.members.length?'All trip expenses are split equally across the '+a.members.length+' named traveller'+(a.members.length===1?'':'s')+'.':'Add each traveller by name to split expenses and track contributions.')+'</p>'+
     rows+'</section>';
@@ -702,7 +710,7 @@ const paths={
  shield:'<path d="M12 2 4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5z"/>',
  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
 };
-const chapters={itinerary:['Itinerary','route'],vehicles:['Vehicles','car'],expenses:['Expenses','wallet'],people:['People','people']};
+const chapters={itinerary:['Diary','book'],vehicles:['Vehicles','car'],expenses:['Expenses','wallet'],people:['People','people']};
 const carColors=['#591F30','#A6A476','#85354B','#7C7A52','#3B121F','#B8B58A'];
 const KNOWN_PLACES={
   malappuram:[11.0510,76.0711],kozhikode:[11.2588,75.7804],calicut:[11.2588,75.7804],
@@ -797,7 +805,7 @@ const stops=[
  ['s8','2026-12-12','14:00','Drive home','Poondi to Malappuram','Transport']
 ].map(([id,date,time,title,detail,cat])=>({id,date,time,title,detail,cat}));
 const defaultMembers=['Adil','Adithyan','Adnan','Ajil','Cnan','Fayz','Hashir','Jst Sinan','Minhaj','Nevin','Resin','Salman','Shafaf','Shan'].map((name,i)=>({id:'m'+(i+1),name}));
-function initial(){return {active:'kodai',trips:[upgradeTrip({id:'kodai',name:'Kodaikanal road trip',origin:'Malappuram',dest:'Kodaikanal',start:'2026-12-11',end:'2026-12-12',people:14,budget:0,sample:false,stops,members:defaultMembers,deposits:[],expenses:[],vehicles:[]})]}}
+function initial(){return {active:'kodai',trips:[upgradeTrip({id:'kodai',name:'Kodaikanal road trip',origin:'Malappuram',dest:'Kodaikanal',start:'2026-12-11',end:'2026-12-12',people:14,budget:0,sample:false,stops:[],members:defaultMembers,deposits:[],expenses:[],vehicles:[]})]}}
 const KEY='roamlog.personal.v1';let storageProblem=false;
 function read(){
   try {
@@ -1028,7 +1036,7 @@ function showCredits() {
 const title=(s,ic)=>'<div class="titlegroup"><span class="title-icon">'+icon(ic)+'</span><h2>'+s+'</h2></div>';
 function days(t){const n=diff(t.start,t.end)+1;if(n>12)return '<label class="tabs">Itinerary date <input type="date" id="pickday" min="'+t.start+'" max="'+t.end+'" value="'+day+'"></label>';return '<div class="tabs" aria-label="Itinerary days">'+Array.from({length:n},(_,i)=>{let d=shift(t.start,i);return '<button class="day '+(d===day?'active':'')+'" aria-pressed="'+(d===day)+'" data-act="day" data-id="'+d+'"><b>Day '+(i+1)+'</b><span>· '+dateShort(d)+'</span></button>'}).join('')+'</div>'}
 function detailHtml(s){const d=s.detail||s.cat,k=d.indexOf(' · ');return k>0?'<span class="place">'+esc(d.slice(0,k))+'</span> '+esc(d.slice(k+3)):esc(d)}
-function itinerary(t){let list=t.stops.filter(s=>s.date===day).sort((a,b)=>a.time.localeCompare(b.time));return '<section class="card widecard"><div class="cardtitle">'+title('Itinerary','route')+button('addStop','Add stop','plus','textbtn')+'</div>'+days(t)+'<div class="dayhead"><strong>'+fmt(day,{weekday:'long',day:'numeric',month:'long'})+'</strong><span>'+list.length+' stop'+(list.length===1?'':'s')+'</span></div><ol class="timeline">'+list.map(s=>'<li class="stop"><time>'+timeLabel(s.time)+'</time>'+tile(s.cat)+'<div><strong>'+esc(s.title)+'</strong><p>'+detailHtml(s)+'</p></div>'+edit('editStop',s.id,'Edit '+s.title)+'</li>').join('')+'</ol>'+(list.length?'':'<p class="empty">Add your first stop for this day.</p>')+'</section>'}
+function itinerary(t){let list=t.stops.filter(s=>s.date===day).sort((a,b)=>a.time.localeCompare(b.time));return '<section class="card widecard"><div class="cardtitle">'+title('Trip diary','book')+'<div class="diary-actions">'+button('addStay','Log stay','bed','textbtn')+button('addStop','Log entry','plus','textbtn')+'</div></div>'+days(t)+'<div class="dayhead"><strong>'+fmt(day,{weekday:'long',day:'numeric',month:'long'})+'</strong><span>'+list.length+' entr'+(list.length===1?'y':'ies')+'</span></div><ol class="timeline">'+list.map(s=>'<li class="stop"><time>'+timeLabel(s.time)+'</time>'+tile(s.cat)+'<div><strong>'+esc(s.title)+'</strong><p>'+detailHtml(s)+'</p></div>'+edit('editStop',s.id,'Edit '+s.title)+'</li>').join('')+'</ol>'+(list.length?'':'<p class="empty">No diary entries yet. Log places, meals, and stays on the day of the trip.</p>')+'</section>'}
 function budget(t) {
   const {spent,categoryTotals}=totals(t);
   const base=Math.max(t.budget,spent,1);
@@ -1211,7 +1219,18 @@ if(action==='addVehicle'||action==='editVehicle'){
     id?'Save vehicle':'Add vehicle',!!id);
   return;
 }
-if(action.endsWith('Stop')){const s=t.stops.find(x=>x.id===id)||{title:'',cat:'Sightseeing',date:day,time:'09:00',detail:''};form(id?'Edit stop':'Add stop',field('Stop name','title','text',s.title,'required maxlength="100" placeholder="Walk around the lake"')+field('Place or notes','detail','text',s.detail,'maxlength="180"')+field('Map location (optional)','mapPlace','text',s.mapPlace||'','maxlength="160" placeholder="Place name or street address"')+'<div class="pair">'+field('Date','date','date',s.date,'required min="'+t.start+'" max="'+t.end+'"')+field('Time','time','time',s.time,'required')+'</div>'+selectField(stopCats,s.cat),id?'Save stop':'Add stop',!!id);return}
+if(action==='addStay'||action.endsWith('Stop')){
+  const now=new Date(),hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const isStay=action==='addStay';
+  const s=t.stops.find(x=>x.id===id)||{title:'',cat:isStay?'Stay':'Sightseeing',date:day||today(),time:hhmm,detail:''};
+  form(id?'Edit diary entry':(isStay?'Log stay':'Log diary entry'),
+    field(isStay?'Stay / hotel name':'What happened','title','text',s.title,'required maxlength="100" placeholder="'+(isStay?'e.g. Pine Mist Cottage':'e.g. Reached Kodai Lake')+'"')+
+    field('Place or notes','detail','text',s.detail,'maxlength="180" placeholder="'+(isStay?'Room / check-in notes':'Location or memory')+'"')+
+    field('Map location (optional)','mapPlace','text',s.mapPlace||'','maxlength="160" placeholder="Place name or street address"')+
+    '<div class="pair">'+field('Date','date','date',s.date,'required')+field('Time','time','time',s.time,'required')+'</div>'+
+    selectField(stopCats,s.cat),id?'Save entry':(isStay?'Save stay':'Save entry'),!!id);
+  return;
+}
 }
 function showTrips(){show('My trips',state.trips.map(t=>'<button class="trip-option '+(t.id===current().id?'selected':'')+'" data-act="switch" data-id="'+esc(t.id)+'"><span><strong>'+esc(t.name)+'</strong><small>'+range(t)+(t.sample?' · Sample':'')+'</small></span>'+(t.id===current().id?icon('check'):'')+'</button>').join('')+button('newTrip','New trip','plus','btn newtrip'))}
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -1280,9 +1299,10 @@ document.addEventListener('submit',ev=>{
         if(existing) Object.assign(existing,rec);
         else{t.vehicles.push(rec);if(t.vehicleCount<t.vehicles.length)t.vehicleCount=t.vehicles.length}
         routeVehicleId=rec.id;
-      }else if(action.endsWith('Stop')){
-        if(!data.title)throw Error('Enter a stop name.');
-        if(data.date<t.start||data.date>t.end)throw Error('Choose a date within the trip.');
+      }else if(action==='addStay'||action.endsWith('Stop')){
+        if(!data.title)throw Error('Enter a name or note.');
+        if(data.date<t.start)t.start=data.date;
+        if(data.date>t.end)t.end=data.date;
         updateRecord(t.stops,id,data);day=data.date;
       }else saveFinance(t,action,id,data);
     });
