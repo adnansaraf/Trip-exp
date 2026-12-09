@@ -426,6 +426,14 @@ button:active{transform:scale(.93)}
 <script>'use strict';
 
 function upgradeTrip(trip) {
+  trip.stops = Array.isArray(trip.stops) ? trip.stops : [];
+  trip.members = Array.isArray(trip.members) ? trip.members : [];
+  trip.deposits = Array.isArray(trip.deposits) ? trip.deposits : [];
+  trip.expenses = Array.isArray(trip.expenses) ? trip.expenses : [];
+  trip.customCategories = Array.isArray(trip.customCategories) ? trip.customCategories : [];
+  trip.vehicles = Array.isArray(trip.vehicles) ? trip.vehicles : [];
+  trip.vehicleCount = Number.isFinite(trip.vehicleCount) ? trip.vehicleCount : trip.vehicles.length;
+  trip.coverUrl = trip.coverUrl || '';
   if (trip.financeVersion === 1) return trip;
   // Remove only untouched demonstration entries. Keep edits and genuine transactions.
   if (trip.id === 'kodai' && trip.sample) {
@@ -439,12 +447,6 @@ function upgradeTrip(trip) {
     if (trip.budget === 2600000) trip.budget = 0;
     trip.sample = false;
   }
-  trip.members = trip.members || [];
-  trip.deposits = trip.deposits || [];
-  trip.customCategories = trip.customCategories || [];
-  trip.vehicles = trip.vehicles || [];
-  trip.vehicleCount = Number.isFinite(trip.vehicleCount) ? trip.vehicleCount : trip.vehicles.length;
-  trip.coverUrl = trip.coverUrl || '';
   trip.financeVersion = 1;
   return trip;
 }
