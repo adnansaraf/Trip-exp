@@ -768,7 +768,7 @@ async function resolveAndRouteVehicle(tripId,vehicleId){
     change(next=>{
       const nt=next.trips.find(x=>x.id===tripId),nv=nt?.vehicles.find(x=>x.id===vehicleId);
       if(nv){nv.mapKm=roadKm;nv.routeGeometry=geom;nv.routeSource=geom.length>pts.length?'OSRM road':'Map est.'}
-    });
+    },false);
   }
 }
 const categories={Transport:['car','#4a86a6'],Food:['food','#e3a03a'],Stay:['bed','#8c80c6'],Activity:['ticket','#43a59b'],Other:['bag','#9aa5a0'],Sightseeing:['hill','#5a9a6e']};
@@ -814,8 +814,59 @@ function navigate(page,updateUrl=true) {
   render();
   window.scrollTo(0,0);
 }
-function save(next){try{localStorage.setItem(KEY,JSON.stringify(next));storageProblem=false}catch{storageProblem=true;message('Device storage unavailable. Changes last for this session.')}state=next}
-function change(fn){const next=JSON.parse(JSON.stringify((storageProblem?null:read())||state));fn(next);save(next);render()}
+const CLOUD_URL='https://tripexp-9f928-default-rtdb.asia-southeast1.firebasedatabase.app/roamlog/state.json';
+let cloudStatus='Connecting to cloud…', lastCloudWrite=0;
+function updateSaveStatus(){
+  const el=document.querySelector('#save-status');
+  if(el) el.textContent=storageProblem?'Session only · export before closing':cloudStatus;
+}
+function applyCloudState(data){
+  if(!data || !Array.isArray(data.trips) || !data.trips.length) return;
+  data.trips.forEach(upgradeTrip);
+  try{localStorage.setItem(KEY,JSON.stringify(data));storageProblem=false}catch{}
+  state=data;
+  cloudStatus='Synced to cloud';
+  render();
+  const t=current();
+  (t.vehicles||[]).forEach(v=>{if(v.routePlaces?.length && !v.routeGeometry?.length) resolveAndRouteVehicle(t.id,v.id)});
+}
+async function cloudPush(next){
+  if(!navigator.onLine){cloudStatus='Saved offline · will sync';updateSaveStatus();return}
+  cloudStatus='Syncing…';updateSaveStatus();
+  try{
+    const clean=JSON.parse(JSON.stringify(next));
+    (clean.trips||[]).forEach(t=>(t.vehicles||[]).forEach(v=>{delete v.routeGeometry}));
+    clean.updatedAt=Date.now();
+    lastCloudWrite=clean.updatedAt;
+    const res=await fetch(CLOUD_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(clean)});
+    cloudStatus=res.ok?'Synced to cloud':'Saved on this device';
+  }catch{cloudStatus='Saved offline · will sync'}
+  updateSaveStatus();
+}
+async function cloudInit(){
+  try{
+    const res=await fetch(CLOUD_URL);
+    const data=await res.json();
+    if(data && Array.isArray(data.trips) && data.trips.length){
+      applyCloudState(data);
+    }else{
+      await cloudPush(state);
+    }
+    if(typeof EventSource!=='undefined'){
+      const es=new EventSource(CLOUD_URL);
+      es.addEventListener('put',ev=>{
+        try{
+          const msg=JSON.parse(ev.data);
+          if(msg?.path==='/' && msg.data && msg.data.updatedAt!==lastCloudWrite){
+            applyCloudState(msg.data);
+          }
+        }catch{}
+      });
+    }
+  }catch{cloudStatus='Saved on this device';updateSaveStatus()}
+}
+function save(next,push=true){try{localStorage.setItem(KEY,JSON.stringify(next));storageProblem=false}catch{storageProblem=true;message('Device storage unavailable. Changes last for this session.')}state=next;if(push)cloudPush(next)}
+function change(fn,push=true){const next=JSON.parse(JSON.stringify((storageProblem?null:read())||state));fn(next);save(next,push);render()}
 const modal=document.querySelector('#modal'),content=document.querySelector('#dialog-content');
 function message(s){const t=document.querySelector('#toast');t.textContent=s;t.classList.add('show');clearTimeout(message.timer);message.timer=setTimeout(()=>t.classList.remove('show'),3500)}
 function button(action,label,ic,cl='btn',extra=''){return '<button type="button" class="'+cl+'" data-act="'+action+'" '+extra+'>'+ (ic?icon(ic):'')+esc(label)+'</button>'}
@@ -1118,7 +1169,7 @@ function render() {
   }
   document.querySelector('#main').innerHTML=body;
   if(v==='itinerary'||v==='vehicles') requestAnimationFrame(()=>initRealMap(t));
-  document.querySelector('#save-status').textContent=storageProblem?'Session only · export before closing':'Saved on this device';
+  updateSaveStatus();
 }
 function show(s,body){modal.classList.remove('report-dialog');content.innerHTML='<div class="modal-top"><h2 id="modal-title">'+esc(s)+'</h2>'+button('close','','cross','iconbtn','aria-label="Close"')+'</div>'+body;if(!modal.open)modal.showModal()}
 function field(label,name,type,value,attrs=''){return '<label>'+label+'<input type="'+type+'" name="'+name+'" value="'+esc(value)+'" '+attrs+'></label>'}
@@ -1306,5 +1357,5 @@ case 'confirmDelete':{
   modal.close();break;
 }
 default:openForm(a,id)}});
-document.addEventListener('change',ev=>{if(ev.target.name==='categoryChoice'){const custom=ev.target.value==='custom',label=document.getElementById('custom-label'),input=label.querySelector('input');label.hidden=!custom;input.disabled=!custom;input.required=custom;if(custom)input.focus();return}if(ev.target.id==='map-place'){changePlace(ev.target.value);document.querySelector('#map-place')?.focus({preventScroll:true});return}if(ev.target.id==='pickday'&&ev.target.validity.valid&&ev.target.value){day=ev.target.value;render()}});window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('storage',e=>{if(e.key===KEY){state=read()||initial();render()}});window.addEventListener('DOMContentLoaded',()=>{if((activePage==='itinerary'||activePage==='vehicles')&&typeof window.L!=='undefined'){const c=document.querySelector('.map-card');if(c){const t=current();c.outerHTML=mapCard(t);initRealMap(t)}}});document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),2200);render();applyShareFromUrl();
+document.addEventListener('change',ev=>{if(ev.target.name==='categoryChoice'){const custom=ev.target.value==='custom',label=document.getElementById('custom-label'),input=label.querySelector('input');label.hidden=!custom;input.disabled=!custom;input.required=custom;if(custom)input.focus();return}if(ev.target.id==='map-place'){changePlace(ev.target.value);document.querySelector('#map-place')?.focus({preventScroll:true});return}if(ev.target.id==='pickday'&&ev.target.validity.valid&&ev.target.value){day=ev.target.value;render()}});window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'itinerary',false));window.addEventListener('storage',e=>{if(e.key===KEY){state=read()||initial();render()}});window.addEventListener('DOMContentLoaded',()=>{if((activePage==='itinerary'||activePage==='vehicles')&&typeof window.L!=='undefined'){const c=document.querySelector('.map-card');if(c){const t=current();c.outerHTML=mapCard(t);initRealMap(t)}}});document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));document.body.classList.add('intro');setTimeout(()=>document.body.classList.remove('intro'),2200);render();if(new URLSearchParams(location.search).has('s')){applyShareFromUrl()}else{cloudInit()}
 </script></body></html>
