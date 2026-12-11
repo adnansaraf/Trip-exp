@@ -318,7 +318,7 @@ th{font-weight:700;color:var(--ink2);background:rgba(20,33,29,.03)}tr:last-child
 .preset-row{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px}
 .preset-btn{padding:6px 11px;border-radius:999px;font-size:.78rem;font-weight:650;background:var(--pine-soft);color:var(--pine)}
 .preset-btn:hover{background:#d4e7dd}
-body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.readonly [data-act="addStay"],body.readonly [data-act="editStop"],body.readonly [data-act="addVehicle"],body.readonly [data-act="editVehicle"],body.readonly [data-act="editBudget"],body.readonly [data-act="addExpense"],body.readonly [data-act="editExpense"],body.readonly [data-act="addPerson"],body.readonly [data-act="editPerson"],body.readonly [data-act="addDeposit"],body.readonly [data-act="editDeposit"],body.readonly [data-act="newTrip"]{display:none!important}
+body.readonly [data-act="editTrip"],body.readonly [data-act="addStop"],body.readonly [data-act="addStay"],body.readonly [data-act="editStop"],body.readonly [data-act="addVehicle"],body.readonly [data-act="editVehicle"],body.readonly [data-act="editBudget"],body.readonly [data-act="addExpense"],body.readonly [data-act="editExpense"],body.readonly [data-act="addPerson"],body.readonly [data-act="editPerson"],body.readonly [data-act="addDeposit"],body.readonly [data-act="editDeposit"],body.readonly [data-act="addAtm"],body.readonly [data-act="editAtm"],body.readonly [data-act="newTrip"]{display:none!important}
 .member-deps{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
 .member-dep-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.045);font-size:.84rem}
 .member-dep-item b{font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -440,6 +440,7 @@ function upgradeTrip(trip) {
   trip.members = Array.isArray(trip.members) ? trip.members : [];
   trip.deposits = Array.isArray(trip.deposits) ? trip.deposits : [];
   trip.expenses = Array.isArray(trip.expenses) ? trip.expenses : [];
+  trip.atmWithdrawals = Array.isArray(trip.atmWithdrawals) ? trip.atmWithdrawals : [];
   trip.customCategories = Array.isArray(trip.customCategories) ? trip.customCategories : [];
   trip.vehicles = Array.isArray(trip.vehicles) ? trip.vehicles : [];
   trip.vehicleCount = Number.isFinite(trip.vehicleCount) ? trip.vehicleCount : trip.vehicles.length;
@@ -471,6 +472,7 @@ function totals(t) {
   const gpaySpent = sum(t.expenses.filter(isGpay));
   const cashPoolSpent = sum(t.expenses.filter(e => !e.payer && !isGpay(e)));
   const gpayPoolSpent = sum(t.expenses.filter(e => !e.payer && isGpay(e)));
+  const atmTotal = sum(t.atmWithdrawals || []);
   const categoryTotals = new Map();
   const deposited = new Map(), direct = new Map();
   for (const e of t.expenses) {
@@ -484,7 +486,7 @@ function totals(t) {
     const share=Math.floor(spent/count) + (i < spent%count ? 1 : 0);
     return {...m, contribution, paid, share, net:contribution+paid-share};
   });
-  return {spent,collected,poolSpent,pool:collected-poolSpent,cashCollected,gpayCollected,cashSpent,gpaySpent,cashBalance:cashCollected-cashPoolSpent,gpayBalance:gpayCollected-gpayPoolSpent,categoryTotals,members};
+  return {spent,collected,poolSpent,pool:collected-poolSpent,cashCollected,gpayCollected,cashSpent,gpaySpent,atmTotal,cashBalance:cashCollected-cashPoolSpent+atmTotal,gpayBalance:gpayCollected-gpayPoolSpent-atmTotal,categoryTotals,members};
 }
 function balanceText(net) {
   return net===0?'Settled':net>0?money(net)+' credit':money(-net)+' due';
@@ -537,6 +539,8 @@ function saveFinance(t,action,id,data) {
     if (!data.name) throw Error('Enter a name.');
     if (t.members.some(m=>m.id!==id && m.name.toLowerCase()===data.name.toLowerCase())) throw Error('Use a distinct name for each traveller.');
     updateRecord(t.members,id,{name:data.name});
+  } else if (action.endsWith('Atm')) {
+    updateRecord(t.atmWithdrawals,id,{cents:centsFrom(data.amount),note:data.note||'',date:data.date,time:data.time||nowTime()});
   } else {
     if (!t.members.some(m=>m.id===data.person)) throw Error('Select a named traveller.');
     updateRecord(t.deposits,id,{person:data.person,cents:centsFrom(data.amount),date:data.date,time:data.time||nowTime(),method:data.method==='GPay'?'GPay':'Cash'});
@@ -565,21 +569,33 @@ function openFinanceForm(action,id,person) {
       id?'Save contribution':'Add contribution',!!id);
     return;
   }
+  if (action.endsWith('Atm')) {
+    const entry=t.atmWithdrawals.find(w=>w.id===id)||{date:today(),time:nowTime(),note:''};
+    form(id?'Edit ATM withdrawal':'ATM withdrawal (GPay → Cash)',
+      amountField(entry.cents)+
+      field('ATM / note (optional)','note','text',entry.note||'','maxlength="80" placeholder="e.g. SBI ATM Palakkad"')+
+      '<div class="pair">'+field('Date','date','date',entry.date,'required')+field('Time','time','time',entry.time||nowTime(),'required')+'</div>',
+      id?'Save withdrawal':'Record ATM withdrawal',!!id);
+    return;
+  }
   const e=t.expenses.find(e=>e.id===id)||{cat:'Food',date:today(),time:nowTime(),method:'Cash'};
   form(id?'Edit expense':'Add expense',expenseFields(t,e),id?'Save expense':'Add expense',!!id);
 }
 function metric(label,value){return '<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>'}
 function paySplitHtml(a){
-  return '<div class="pay-split"><div class="pay-box"><span>Total Cash</span><strong>'+money(a.cashCollected)+'</strong><small>Balance '+money(a.cashBalance)+'</small></div>'+
-    '<div class="pay-box"><span>Total GPay</span><strong>'+money(a.gpayCollected)+'</strong><small>Balance '+money(a.gpayBalance)+'</small></div></div>';
+  return '<div class="pay-split"><div class="pay-box"><span>Cash on hand</span><strong>'+money(a.cashBalance)+'</strong><small>Collected '+money(a.cashCollected)+(a.atmTotal?' · +'+money(a.atmTotal)+' ATM':'')+'</small></div>'+
+    '<div class="pay-box"><span>GPay left</span><strong>'+money(a.gpayBalance)+'</strong><small>Collected '+money(a.gpayCollected)+(a.atmTotal?' · -'+money(a.atmTotal)+' ATM':'')+'</small></div></div>';
 }
 function fundSummary(t) {
   const a=totals(t);
+  const atms=(t.atmWithdrawals||[]).slice().sort((x,y)=>(y.date+(y.time||'')).localeCompare(x.date+(x.time||'')));
+  const atmHtml=atms.length?'<div class="member-deps" style="margin-top:14px"><span class="subtle" style="font-size:.8rem;font-weight:650">ATM withdrawals (GPay → Cash)</span>'+
+    atms.map(w=>'<div class="member-dep-item"><span><span class="method-pill">ATM</span><b>'+money(w.cents)+'</b> · '+whenLabel(w)+(w.note?' · '+esc(w.note):'')+'</span>'+edit('editAtm',w.id,'Edit or delete ATM withdrawal')+'</div>').join('')+'</div>':'';
   return '<section class="card fund-card"><div class="cardtitle">'+title('Group fund','wallet')+
     '</div><div class="metrics">'+
     metric('Money collected',money(a.collected))+metric('Total expenses',money(a.spent))+metric('Fund balance',money(a.pool))+'</div>'+
     paySplitHtml(a)+'<div class="fund-actions">'+
-    button('addExpense','Add expense','plus')+button('addDeposit','Add contribution','plus','btnline')+'</div></section>';
+    button('addExpense','Add expense','plus')+button('addDeposit','Add contribution','plus','btnline')+button('addAtm','ATM withdrawal','wallet','btnline')+'</div>'+atmHtml+'</section>';
 }
 function whenLabel(e){return dateShort(e.date)+(e.time?' · '+timeLabel(e.time):'')}
 function peopleCard(t) {
@@ -616,14 +632,16 @@ function reportSections(t) {
   return [
     ['Trip totals',['Item','Amount (₹)'],[
       ['Budget',t.budget/100],['Collected',a.collected/100],['Total Cash collected',a.cashCollected/100],['Total GPay collected',a.gpayCollected/100],
+      ['ATM withdrawn (GPay → Cash)',a.atmTotal/100],
       ['Expenses',a.spent/100],['Spent from group fund',a.poolSpent/100],
-      ['Paid directly', (a.spent-a.poolSpent)/100],['Fund balance',a.pool/100],['Cash balance',a.cashBalance/100],['GPay balance',a.gpayBalance/100]]],
+      ['Paid directly', (a.spent-a.poolSpent)/100],['Fund balance',a.pool/100],['Cash on hand',a.cashBalance/100],['GPay left',a.gpayBalance/100]]],
     ['Vehicles & mileage',['Number plate','Model','Fuel','Manual km','Map est. km','Diff','Fuel used','Mileage (Man / Map)','Cost/km','Route'],vRows],
     ['Expenses by category',['Category','Amount (₹)'],Array.from(a.categoryTotals,([cat,c])=>[cat,c/100])],
     ['Traveller balances',['Traveller','Contributed (₹)','Paid directly (₹)','Share (₹)','Credit (₹)','Due (₹)'],
       a.members.map(m=>[m.name,m.contribution/100,m.paid/100,m.share/100,Math.max(0,m.net)/100,Math.max(0,-m.net)/100])],
     ['Expense ledger',['Date','Time','Method','Category','Paid from','Amount (₹)'],t.expenses.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.time?timeLabel(e.time):'—',e.method||'Cash',e.cat,payerName(t,e),e.cents/100])],
-    ['Contribution ledger',['Date','Time','Method','Traveller','Amount (₹)'],t.deposits.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[d.date,d.time?timeLabel(d.time):'—',d.method||'Cash',t.members.find(m=>m.id===d.person)?.name||'Former traveller',d.cents/100])]
+    ['Contribution ledger',['Date','Time','Method','Traveller','Amount (₹)'],t.deposits.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[d.date,d.time?timeLabel(d.time):'—',d.method||'Cash',t.members.find(m=>m.id===d.person)?.name||'Former traveller',d.cents/100])],
+    ['ATM withdrawals',['Date','Time','Note','Amount (₹)'],(t.atmWithdrawals||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(w=>[w.date,w.time?timeLabel(w.time):'—',w.note||'GPay → Cash',w.cents/100])]
   ];
 }
 function buildRouteSvg(v,idx) {
@@ -1264,6 +1282,7 @@ function entryKey(action){
   if(action.endsWith('Person')) return 'members';
   if(action.endsWith('Deposit')) return 'deposits';
   if(action.endsWith('Vehicle')) return 'vehicles';
+  if(action.endsWith('Atm')) return 'atmWithdrawals';
   return 'expenses';
 }
 function openUnlockModal(){
@@ -1348,7 +1367,7 @@ case 'report':openReport();break;
 case 'csv':exportCsv();break;
 case 'printReport':printReport();break;
 case 'shareReport':shareSummary();break;
-case 'addPerson':case 'editPerson':case 'addDeposit':case 'editDeposit':case 'addExpense':case 'editExpense':
+case 'addPerson':case 'editPerson':case 'addDeposit':case 'editDeposit':case 'addExpense':case 'editExpense':case 'addAtm':case 'editAtm':
   openFinanceForm(a,id,b.dataset.person);break;
 case 'close':modal.close();break;
 case 'trips':showTrips();break;
@@ -1408,7 +1427,7 @@ case 'photo':{photoIndex=Number(id);document.querySelector('.hero').outerHTML=ph
 case 'mapPin':changePlace(id);document.querySelector('.map-pin.selected')?.focus({preventScroll:true});break;
 case 'credits':showCredits();break;case 'day':day=id;render();break;case 'switch':day='';vehicleFilter='all';change(n=>{if(n.trips.some(t=>t.id===id))n.active=id});modal.close();break;
 case 'delete':{
-  const nouns={editTrip:'trip',editPerson:'traveller',editDeposit:'contribution',editStop:'stop',editExpense:'expense',editVehicle:'vehicle'};
+  const nouns={editTrip:'trip',editPerson:'traveller',editDeposit:'contribution',editStop:'stop',editExpense:'expense',editVehicle:'vehicle',editAtm:'ATM withdrawal'};
   const label=nouns[editing.action];
   show('Delete '+label+'?','<p>This removes '+(label==='trip'?'the trip and all its entries':'this '+label)+'.</p><div class="form-actions">'+button('close','Cancel','','btnline')+button('confirmDelete','Delete','','btn')+'</div>');
   break;
